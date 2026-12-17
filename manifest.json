@@ -1,10 +1,10 @@
 {
-  "id": "./",
+  "id": "warehouse-inventory-control-ejs",
   "name": "Warehouse Inventory Control - EJS",
   "short_name": "Inventory EJS",
   "description": "Aplikasi Warehouse Inventory Control terhubung langsung dengan Google Apps Script & Google Sheets.",
   "lang": "id",
-  "start_url": "./",
+  "start_url": "./?app=warehouse-inventory-control-ejs",
   "scope": "./",
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],

@@ -7,7 +7,7 @@
   <meta name="description" content="Warehouse Inventory Control EJS - Progressive Web App">
 
   <!-- PWA & iOS Support -->
-  <link rel="manifest" href="./manifest.json">
+  <link rel="manifest" href="./manifest.json?v=2">
   <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
   <meta name="mobile-web-app-capable" content="yes">
@@ -311,11 +311,13 @@
     }
 
     function buildTargetUrl() {
-      // Meneruskan parameter query dari URL GitHub (jika ada) ke Google Apps Script
-      const qs = window.location.search;
+      // Meneruskan parameter query dari URL GitHub (kecuali parameter internal 'app')
+      const params = new URLSearchParams(window.location.search);
+      params.delete('app');
+      const qs = params.toString();
       if (!qs) return GAS_DEPLOY_URL;
       const sep = GAS_DEPLOY_URL.includes('?') ? '&' : '?';
-      return GAS_DEPLOY_URL + sep + qs.slice(1);
+      return GAS_DEPLOY_URL + sep + qs;
     }
 
     function loadApp() {

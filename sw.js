@@ -1,8 +1,9 @@
-const CACHE_NAME = 'wic-ejs-shell-v1';
+const CACHE_PREFIX = 'wic-ejs-shell-';
+const CACHE_NAME = CACHE_PREFIX + 'v2';
 const SHELL_ASSETS = [
   './',
   './index.html',
-  './manifest.json',
+  './manifest.json?v=2',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',
@@ -17,11 +18,13 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
+  // Hanya hapus cache milik aplikasi ini (prefix wic-ejs-shell-)
+  // agar tidak pernah mengganggu cache PWA lain di domain GitHub Pages yang sama.
   event.waitUntil(
     caches.keys().then((keys) =>
       Promise.all(
         keys
-          .filter((key) => key !== CACHE_NAME)
+          .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
           .map((key) => caches.delete(key))
       )
     )
