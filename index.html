@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0F2847">
+  <meta name="description" content="Warehouse Inventory Control EJS - Progressive Web App">
+
+  <!-- PWA & iOS Support -->
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Inventory EJS">
+
+  <title>Warehouse Inventory Control - EJS</title>
+
+  <style>
+    :root {
+      --navy: #0F2847;
+      --navy-light: #16365e;
+      --accent: #059669;
+      --accent-hover: #047857;
+      --blue: #1a73e8;
+      --text-light: #f8fafc;
+      --muted-light: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--navy);
+      overscroll-behavior: none;
+    }
+
+    /* Frame penuh layar yang mengambil langsung link deploy Google Apps Script */
+    #app-frame {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100dvh;
+      border: 0;
+      display: block;
+      background: #f3f6fb;
+      z-index: 1;
+    }
+
+    /* Overlay Loading / Splash Screen */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      background: var(--navy);
+      color: var(--text-light);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      transition: opacity 0.28s ease, visibility 0.28s ease;
+    }
+
+    .overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .splash-logo {
+      width: 136px;
+      height: 136px;
+      border-radius: 26px;
+      object-fit: cover;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+      margin-bottom: 18px;
+    }
+
+    .splash-title {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      margin-bottom: 6px;
+    }
+
+    .splash-sub {
+      font-size: 13px;
+      color: var(--muted-light);
+      margin-bottom: 22px;
+      max-width: 360px;
+      line-height: 1.5;
+    }
+
+    .spinner {
+      width: 34px;
+      height: 34px;
+      border: 3px solid rgba(255, 255, 255, 0.18);
+      border-top-color: #10b981;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .btn-action {
+      margin-top: 14px;
+      padding: 11px 20px;
+      border: none;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 6px 18px rgba(5, 150, 105, 0.32);
+    }
+
+    .btn-action:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-ghost {
+      margin-top: 10px;
+      padding: 9px 16px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #e2e8f0;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-ghost:hover {
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    /* Kotak panduan jika URL Deploy belum diisi */
+    .setup-box {
+      background: var(--navy-light);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 14px;
+      padding: 18px 20px;
+      max-width: 520px;
+      width: 100%;
+      text-align: left;
+      font-size: 13px;
+      line-height: 1.6;
+      color: #e2e8f0;
+      margin-top: 8px;
+    }
+
+    .setup-box code {
+      display: block;
+      margin: 8px 0;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.35);
+      color: #6ee7b7;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 12px;
+      word-break: break-all;
+    }
+
+    /* Banner Install PWA (otomatis muncul jika browser mendukung install) */
+    #install-banner {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      z-index: 30;
+      background: var(--navy);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 999px;
+      padding: 8px 10px 8px 16px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
+      display: none;
+      align-items: center;
+      gap: 10px;
+      max-width: calc(100vw - 24px);
+      font-size: 13px;
+    }
+
+    #install-banner.show {
+      display: inline-flex;
+    }
+
+    .btn-install-now {
+      border: none;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #ffffff;
+      padding: 7px 14px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-install-close {
+      border: none;
+      background: transparent;
+      color: #94a3b8;
+      font-size: 16px;
+      cursor: pointer;
+      padding: 2px 6px;
+      line-height: 1;
+    }
+  </style>
+</head>
+<body>
+  <!-- Iframe utama yang mengambil langsung Web App Google Apps Script -->
+  <iframe
+    id="app-frame"
+    title="Warehouse Inventory Control EJS"
+    allow="clipboard-read; clipboard-write; fullscreen"
+    allowfullscreen
+    referrerpolicy="no-referrer-when-downgrade">
+  </iframe>
+
+  <!-- Splash Screen saat memuat aplikasi -->
+  <div id="splash-overlay" class="overlay" aria-live="polite">
+    <img src="./icons/icon-192.png" alt="Logo Inventory Control EJS" class="splash-logo">
+    <div class="splash-title">Warehouse Inventory Control</div>
+    <div id="splash-status" class="splash-sub">Menghubungkan ke Google Apps Script...</div>
+    <div id="splash-spinner" class="spinner"></div>
+    <div id="splash-fallback" style="display:none; margin-top:10px;">
+      <button type="button" class="btn-action" onclick="reloadApp()">↻ Muat Ulang</button>
+      <br>
+      <a id="open-direct-link" class="btn-ghost" href="#" target="_blank" rel="noopener">Buka Langsung di Browser ↗</a>
+    </div>
+  </div>
+
+  <!-- Overlay Offline -->
+  <div id="offline-overlay" class="overlay hidden" role="alert">
+    <img src="./icons/icon-192.png" alt="Logo Inventory Control EJS" class="splash-logo">
+    <div class="splash-title">Tidak Ada Koneksi Internet</div>
+    <div class="splash-sub">
+      Aplikasi membutuhkan koneksi internet untuk sinkronisasi data real-time dengan Google Sheets.
+    </div>
+    <button type="button" class="btn-action" onclick="reloadApp()">↻ Coba Lagi</button>
+  </div>
+
+  <!-- Overlay Setup (hanya tampil jika link deploy belum diganti) -->
+  <div id="setup-overlay" class="overlay hidden">
+    <img src="./icons/icon-192.png" alt="Logo Inventory Control EJS" class="splash-logo">
+    <div class="splash-title">Link Deploy Belum Diatur</div>
+    <div class="setup-box">
+      1. Buka file <b>index.html</b> di repository GitHub Anda.<br>
+      2. Ganti variabel <b>GAS_DEPLOY_URL</b> dengan URL Web App Google Apps Script Anda:
+      <code>const GAS_DEPLOY_URL = "https://script.google.com/macros/s/.../exec";</code>
+      3. Pastikan di <b>Code.gs</b> fungsi <b>doGet()</b> sudah menambahkan:
+      <code>.setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)</code>
+    </div>
+  </div>
+
+  <!-- Banner Install PWA -->
+  <div id="install-banner" role="dialog" aria-label="Install Aplikasi">
+    <span>Install <b>Inventory EJS</b> ke layar utama?</span>
+    <button type="button" id="btn-install-pwa" class="btn-install-now">Install</button>
+    <button type="button" id="btn-dismiss-install" class="btn-install-close" aria-label="Tutup">✕</button>
+  </div>
+
+  <script>
+    // =========================================================================
+    // KONFIGURASI UTAMA:
+    // Ganti link di bawah ini dengan URL Deploy Web App Google Apps Script Anda
+    // (yang berakhiran /exec). Setiap kali Anda update deployment di Google
+    // Apps Script (Manage deployments -> Edit -> New version -> Deploy),
+    // aplikasi PWA ini akan OTOMATIS menampilkan versi terbaru!
+    // =========================================================================
+    const GAS_DEPLOY_URL = "https://script.google.com/macros/s/AKfycbzdUxAmoV7d0dLAb0pvvJAZLiFMIvhPjvCEMpa3ozjso-R4R7bX2l40fLdkZUSe09yZpw/exec";
+
+    const iframeEl = document.getElementById('app-frame');
+    const splashEl = document.getElementById('splash-overlay');
+    const splashStatusEl = document.getElementById('splash-status');
+    const splashSpinnerEl = document.getElementById('splash-spinner');
+    const splashFallbackEl = document.getElementById('splash-fallback');
+    const openDirectEl = document.getElementById('open-direct-link');
+    const offlineEl = document.getElementById('offline-overlay');
+    const setupEl = document.getElementById('setup-overlay');
+
+    let loadTimeoutId = null;
+
+    function isUrlConfigured() {
+      return Boolean(
+        GAS_DEPLOY_URL &&
+        GAS_DEPLOY_URL.startsWith('https://script.google.com/macros/s/') &&
+        !GAS_DEPLOY_URL.includes('GANTI_DENGAN_ID_DEPLOY_ANDA')
+      );
+    }
+
+    function buildTargetUrl() {
+      // Meneruskan parameter query dari URL GitHub (jika ada) ke Google Apps Script
+      const qs = window.location.search;
+      if (!qs) return GAS_DEPLOY_URL;
+      const sep = GAS_DEPLOY_URL.includes('?') ? '&' : '?';
+      return GAS_DEPLOY_URL + sep + qs.slice(1);
+    }
+
+    function loadApp() {
+      if (!isUrlConfigured()) {
+        splashEl.classList.add('hidden');
+        setupEl.classList.remove('hidden');
+        return;
+      }
+
+      if (!navigator.onLine) {
+        splashEl.classList.add('hidden');
+        offlineEl.classList.remove('hidden');
+        return;
+      }
+
+      offlineEl.classList.add('hidden');
+      setupEl.classList.add('hidden');
+      splashEl.classList.remove('hidden');
+      splashSpinnerEl.style.display = 'block';
+      splashFallbackEl.style.display = 'none';
+      splashStatusEl.textContent = 'Menghubungkan ke Google Apps Script...';
+
+      const targetUrl = buildTargetUrl();
+      openDirectEl.href = targetUrl;
+      iframeEl.src = targetUrl;
+
+      // Jika lebih dari 12 detik belum selesai load, tampilkan tombol bantuan
+      clearTimeout(loadTimeoutId);
+      loadTimeoutId = setTimeout(() => {
+        if (!splashEl.classList.contains('hidden')) {
+          splashStatusEl.textContent = 'Memuat lebih lama dari biasanya. Pastikan koneksi stabil atau coba muat ulang.';
+          splashFallbackEl.style.display = 'block';
+        }
+      }, 12000);
+    }
+
+    function reloadApp() {
+      loadApp();
+    }
+
+    iframeEl.addEventListener('load', () => {
+      if (!iframeEl.src || iframeEl.src === 'about:blank') return;
+      clearTimeout(loadTimeoutId);
+      setTimeout(() => {
+        splashEl.classList.add('hidden');
+      }, 250);
+    });
+
+    window.addEventListener('offline', () => {
+      offlineEl.classList.remove('hidden');
+    });
+
+    window.addEventListener('online', () => {
+      offlineEl.classList.add('hidden');
+      if (!iframeEl.src) {
+        loadApp();
+      }
+    });
+
+    // Registrasi Service Worker PWA
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker
+          .register('./sw.js', { scope: './' })
+          .then((reg) => reg.update())
+          .catch((err) => console.warn('Service Worker gagal didaftarkan:', err));
+      });
+    }
+
+    // Prompt Install PWA (Android Chrome / Desktop Chrome & Edge)
+    let deferredPrompt = null;
+    const installBanner = document.getElementById('install-banner');
+    const btnInstallPwa = document.getElementById('btn-install-pwa');
+    const btnDismissInstall = document.getElementById('btn-dismiss-install');
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      if (sessionStorage.getItem('wic_install_dismissed') !== '1') {
+        installBanner.classList.add('show');
+      }
+    });
+
+    btnInstallPwa.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      installBanner.classList.remove('show');
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+    });
+
+    btnDismissInstall.addEventListener('click', () => {
+      installBanner.classList.remove('show');
+      sessionStorage.setItem('wic_install_dismissed', '1');
+    });
+
+    window.addEventListener('appinstalled', () => {
+      installBanner.classList.remove('show');
+      deferredPrompt = null;
+    });
+
+    // Mulai muat aplikasi
+    loadApp();
+  </script>
+</body>
+</html>
