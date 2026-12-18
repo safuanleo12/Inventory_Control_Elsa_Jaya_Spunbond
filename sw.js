@@ -1,9 +1,9 @@
 const CACHE_PREFIX = 'wic-ejs-shell-';
-const CACHE_NAME = CACHE_PREFIX + 'v2';
+const CACHE_NAME = CACHE_PREFIX + 'v3';
 const SHELL_ASSETS = [
   './',
   './index.html',
-  './manifest.json?v=2',
+  './manifest.json?v=3',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',

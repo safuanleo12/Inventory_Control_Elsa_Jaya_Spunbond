@@ -2,17 +2,18 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0F2847">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
   <meta name="description" content="Warehouse Inventory Control EJS - Progressive Web App">
 
   <!-- PWA & iOS Support -->
-  <link rel="manifest" href="./manifest.json?v=2">
+  <link rel="manifest" href="./manifest.json?v=3">
   <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Inventory EJS">
 
   <title>Warehouse Inventory Control - EJS</title>
@@ -26,6 +27,25 @@
       --blue: #1a73e8;
       --text-light: #f8fafc;
       --muted-light: #94a3b8;
+      --status-bg: #ffffff;
+      --frame-bg: #f3f6fb;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --status-bg: #000000;
+        --frame-bg: #000000;
+      }
+    }
+
+    html[data-theme="light"] {
+      --status-bg: #ffffff;
+      --frame-bg: #f3f6fb;
+    }
+
+    html[data-theme="dark"] {
+      --status-bg: #000000;
+      --frame-bg: #000000;
     }
 
     * {
@@ -38,21 +58,41 @@
     html, body {
       width: 100%;
       height: 100%;
+      min-height: 100%;
       overflow: hidden;
-      background: var(--navy);
+      background: var(--status-bg);
       overscroll-behavior: none;
     }
 
-    /* Frame penuh layar yang mengambil langsung link deploy Google Apps Script */
-    #app-frame {
+    /* Wadah layar penuh: lindungi area status bar atas (notch/Dynamic Island)
+       dan biarkan iframe penuh sampai tepi bawah layar tanpa celah kosong */
+    .app-viewport {
       position: fixed;
-      inset: 0;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0;
       width: 100%;
-      height: 100dvh;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      padding-top: constant(safe-area-inset-top);
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-left: env(safe-area-inset-left, 0px);
+      padding-right: env(safe-area-inset-right, 0px);
+      background: var(--status-bg);
+      z-index: 1;
+    }
+
+    /* Frame penuh yang mengambil langsung link deploy Google Apps Script */
+    #app-frame {
+      flex: 1 1 auto;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
       border: 0;
       display: block;
-      background: #f3f6fb;
-      z-index: 1;
+      background: var(--frame-bg);
     }
 
     /* Overlay Loading / Splash Screen */
@@ -185,7 +225,7 @@
     #install-banner {
       position: fixed;
       left: 50%;
-      bottom: 18px;
+      bottom: calc(18px + env(safe-area-inset-bottom, 0px));
       transform: translateX(-50%);
       z-index: 30;
       background: var(--navy);
@@ -229,14 +269,16 @@
   </style>
 </head>
 <body>
-  <!-- Iframe utama yang mengambil langsung Web App Google Apps Script -->
-  <iframe
-    id="app-frame"
-    title="Warehouse Inventory Control EJS"
-    allow="clipboard-read; clipboard-write; fullscreen"
-    allowfullscreen
-    referrerpolicy="no-referrer-when-downgrade">
-  </iframe>
+  <!-- Wadah layar penuh dengan safe-area status bar atas & penuh hingga tepi bawah -->
+  <div class="app-viewport">
+    <iframe
+      id="app-frame"
+      title="Warehouse Inventory Control EJS"
+      allow="clipboard-read; clipboard-write; fullscreen"
+      allowfullscreen
+      referrerpolicy="no-referrer-when-downgrade">
+    </iframe>
+  </div>
 
   <!-- Splash Screen saat memuat aplikasi -->
   <div id="splash-overlay" class="overlay" aria-live="polite">
@@ -417,6 +459,16 @@
     window.addEventListener('appinstalled', () => {
       installBanner.classList.remove('show');
       deferredPrompt = null;
+    });
+
+    // Opsional: sinkronkan warna status bar jika Web App mengirim postMessage tema
+    window.addEventListener('message', (event) => {
+      if (!event.data || event.data.type !== 'wic-theme') return;
+      const isDark = Boolean(event.data.dark);
+      document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
+      document.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
+        m.setAttribute('content', isDark ? '#000000' : '#ffffff');
+      });
     });
 
     // Mulai muat aplikasi
