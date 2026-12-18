@@ -8,12 +8,12 @@
   <meta name="description" content="Warehouse Inventory Control EJS - Progressive Web App">
 
   <!-- PWA & iOS Support -->
-  <link rel="manifest" href="./manifest.json?v=3">
+  <link rel="manifest" href="./manifest.json?v=4">
   <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Inventory EJS">
 
   <title>Warehouse Inventory Control - EJS</title>
@@ -57,36 +57,37 @@
 
     html, body {
       width: 100%;
-      height: 100%;
-      min-height: 100%;
+      height: var(--app-height, 100lvh);
+      min-height: 100vh;
+      min-height: 100lvh;
       overflow: hidden;
       background: var(--status-bg);
       overscroll-behavior: none;
     }
 
     /* Wadah layar penuh: lindungi area status bar atas (notch/Dynamic Island)
-       dan biarkan iframe penuh sampai tepi bawah layar tanpa celah kosong */
+       dan paksa tinggi memenuhi layar fisik hingga tepi bawah tanpa celah kosong */
     .app-viewport {
       position: fixed;
       top: 0;
-      right: 0;
-      bottom: 0;
       left: 0;
+      right: 0;
       width: 100%;
-      height: 100%;
+      height: var(--app-height, 100lvh);
       display: flex;
       flex-direction: column;
       padding-top: constant(safe-area-inset-top);
       padding-top: env(safe-area-inset-top, 0px);
       padding-left: env(safe-area-inset-left, 0px);
       padding-right: env(safe-area-inset-right, 0px);
+      padding-bottom: 0;
       background: var(--status-bg);
       z-index: 1;
     }
 
     /* Frame penuh yang mengambil langsung link deploy Google Apps Script */
     #app-frame {
-      flex: 1 1 auto;
+      flex: 1 1 0%;
       width: 100%;
       height: 100%;
       min-height: 0;
@@ -459,6 +460,36 @@
     window.addEventListener('appinstalled', () => {
       installBanner.classList.remove('show');
       deferredPrompt = null;
+    });
+
+    const appViewportEl = document.querySelector('.app-viewport');
+
+    // Sinkronisasi tinggi penuh layar khusus mengatasi bug iOS PWA standalone
+    // di mana height: 100% / 100dvh sering lebih pendek ~34-59px dari tepi bawah layar.
+    function syncAppHeight() {
+      const isIosStandalone = window.navigator.standalone === true;
+      const safeTop = appViewportEl
+        ? (parseFloat(window.getComputedStyle(appViewportEl).paddingTop) || 0)
+        : 0;
+
+      if (isIosStandalone && safeTop > 0) {
+        const isLandscape = window.innerWidth > window.innerHeight;
+        const physicalHeight = isLandscape
+          ? Math.min(window.screen.width, window.screen.height)
+          : Math.max(window.screen.width, window.screen.height);
+        const targetHeight = Math.max(window.innerHeight, physicalHeight);
+        document.documentElement.style.setProperty('--app-height', targetHeight + 'px');
+      } else {
+        document.documentElement.style.setProperty('--app-height', window.innerHeight + 'px');
+      }
+    }
+
+    syncAppHeight();
+    window.addEventListener('resize', syncAppHeight);
+    window.addEventListener('orientationchange', () => setTimeout(syncAppHeight, 150));
+    window.addEventListener('pageshow', syncAppHeight);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') syncAppHeight();
     });
 
     // Opsional: sinkronkan warna status bar jika Web App mengirim postMessage tema
