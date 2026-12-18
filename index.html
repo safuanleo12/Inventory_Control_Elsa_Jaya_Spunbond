@@ -3,12 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta id="meta-theme-color" name="theme-color" content="#059669">
   <meta name="description" content="Warehouse Inventory Control EJS - Progressive Web App">
 
   <!-- PWA & iOS Support -->
-  <link rel="manifest" href="./manifest.json?v=4">
+  <link rel="manifest" href="./manifest.json?v=5">
   <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
   <meta name="mobile-web-app-capable" content="yes">
@@ -27,7 +26,7 @@
       --blue: #1a73e8;
       --text-light: #f8fafc;
       --muted-light: #94a3b8;
-      --status-bg: #ffffff;
+      --status-bg: #059669;
       --frame-bg: #f3f6fb;
     }
 
@@ -39,7 +38,6 @@
     }
 
     html[data-theme="light"] {
-      --status-bg: #ffffff;
       --frame-bg: #f3f6fb;
     }
 
@@ -62,6 +60,7 @@
       min-height: 100lvh;
       overflow: hidden;
       background: var(--status-bg);
+      transition: background-color 0.2s ease;
       overscroll-behavior: none;
     }
 
@@ -82,6 +81,7 @@
       padding-right: env(safe-area-inset-right, 0px);
       padding-bottom: 0;
       background: var(--status-bg);
+      transition: background-color 0.2s ease;
       z-index: 1;
     }
 
@@ -492,14 +492,62 @@
       if (document.visibilityState === 'visible') syncAppHeight();
     });
 
-    // Opsional: sinkronkan warna status bar jika Web App mengirim postMessage tema
+    const TAB_STATUS_COLORS = {
+      Input: '#059669',
+      Output: '#1a73e8',
+      Database: '#4f46e5',
+      Customer: '#0d9488',
+      Sales: '#ea580c'
+    };
+
+    function applyShellTheme(themePayload, persist) {
+      const isDark = Boolean(themePayload && themePayload.dark);
+      const tabName = (themePayload && themePayload.tab) ? String(themePayload.tab) : 'Input';
+      const customColor = (themePayload && typeof themePayload.color === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(themePayload.color.trim()))
+        ? themePayload.color.trim()
+        : '';
+
+      const statusColor = isDark
+        ? '#000000'
+        : (customColor || TAB_STATUS_COLORS[tabName] || '#059669');
+
+      document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
+      document.documentElement.style.setProperty('--status-bg', statusColor);
+      document.documentElement.style.setProperty('--frame-bg', isDark ? '#000000' : '#f3f6fb');
+
+      const metaTheme = document.getElementById('meta-theme-color') || document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) {
+        metaTheme.setAttribute('content', statusColor);
+      }
+
+      if (persist) {
+        try {
+          localStorage.setItem('wic_shell_theme', JSON.stringify({
+            dark: isDark,
+            tab: tabName,
+            color: statusColor
+          }));
+        } catch (e) {}
+      }
+    }
+
+    // Pulihkan tema status bar terakhir agar tidak berkedip saat PWA baru dibuka
+    (function initShellTheme() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('wic_shell_theme') || 'null');
+        if (saved && typeof saved === 'object') {
+          applyShellTheme(saved, false);
+          return;
+        }
+      } catch (e) {}
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      applyShellTheme({ dark: prefersDark, tab: 'Input' }, false);
+    })();
+
+    // Terima pembaruan tema (AMOLED Dark / Light Mode & warna tab aktif) dari Google Apps Script
     window.addEventListener('message', (event) => {
       if (!event.data || event.data.type !== 'wic-theme') return;
-      const isDark = Boolean(event.data.dark);
-      document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
-      document.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
-        m.setAttribute('content', isDark ? '#000000' : '#ffffff');
-      });
+      applyShellTheme(event.data, true);
     });
 
     // Mulai muat aplikasi
