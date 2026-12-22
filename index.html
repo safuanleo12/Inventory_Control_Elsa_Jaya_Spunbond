@@ -25,20 +25,32 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: var(--pwa-status-bg);
+      background: #f3f6fb;
       font-family: 'Segoe UI', Roboto, Arial, sans-serif;
-      transition: background-color 0.18s ease;
     }
-    /* Wrapper flex: area safe-area-inset-top diwarnai oleh wrapper, iframe dimulai TEPAT di bawah status bar sehingga header tidak pernah terpotong */
+    html.dark-mode,
+    html.dark-mode body {
+      background: #000000;
+    }
+    /* Gunakan position:fixed inset:0 agar selalu penuh 100% sampai dasar layar (bebas celah 100dvh di tablet/Android) */
     .pwa-shell {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0;
       display: flex;
       flex-direction: column;
+      background: #f3f6fb;
+    }
+    html.dark-mode .pwa-shell {
+      background: #000000;
+    }
+    /* Strip warna khusus area status bar atas (safe-area-inset-top) saja — tidak merembes ke bagian bawah */
+    #pwa-status-strip {
+      flex: 0 0 auto;
       width: 100%;
-      height: 100%;
-      height: 100dvh;
-      padding-top: env(safe-area-inset-top, 0px);
-      padding-left: env(safe-area-inset-left, 0px);
-      padding-right: env(safe-area-inset-right, 0px);
+      height: env(safe-area-inset-top, 0px);
       background: var(--pwa-status-bg);
       transition: background-color 0.18s ease;
     }
@@ -144,7 +156,6 @@
         var color = isDark ? '#000000' : (localStorage.getItem('ejs_pwa_status_color') || '#059669');
         document.documentElement.classList.toggle('dark-mode', isDark);
         document.documentElement.style.setProperty('--pwa-status-bg', color);
-        document.documentElement.style.backgroundColor = color;
         var meta = document.getElementById('pwa-theme-color');
         if (meta) meta.setAttribute('content', color);
         var ms = document.getElementById('pwa-ms-nav-color');
@@ -164,6 +175,7 @@
   </div>
 
   <div class="pwa-shell" id="pwa-shell">
+    <div id="pwa-status-strip" aria-hidden="true"></div>
     <iframe
       id="gas-app-frame"
       title="Warehouse Inventory Control"
@@ -191,8 +203,8 @@
 
       document.documentElement.classList.toggle('dark-mode', darkFlag);
       document.documentElement.style.setProperty('--pwa-status-bg', finalColor);
-      document.documentElement.style.backgroundColor = finalColor;
-      if (document.body) document.body.style.backgroundColor = finalColor;
+      const stripEl = document.getElementById('pwa-status-strip');
+      if (stripEl) stripEl.style.backgroundColor = finalColor;
 
       // Ganti node <meta name="theme-color"> agar Chrome Android / Safari iOS / iPadOS langsung memperbarui warna status bar
       document.querySelectorAll('meta[name="theme-color"]').forEach(el => el.remove());
