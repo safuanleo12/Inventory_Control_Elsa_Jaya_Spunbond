@@ -7,7 +7,7 @@
   <meta name="description" content="Warehouse Inventory Control EJS - Progressive Web App">
 
   <!-- PWA & iOS Support -->
-  <link rel="manifest" href="./manifest.json?v=5">
+  <link rel="manifest" href="./manifest.json?v=6">
   <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
   <meta name="mobile-web-app-capable" content="yes">
@@ -83,6 +83,20 @@
       background: var(--status-bg);
       transition: background-color 0.2s ease;
       z-index: 1;
+    }
+
+    /* Lapisan khusus area status bar (notch / Dynamic Island) agar repaint instan di iOS */
+    #status-bar-fill {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: constant(safe-area-inset-top);
+      height: env(safe-area-inset-top, 0px);
+      background-color: var(--status-bg);
+      transition: background-color 0.2s ease;
+      z-index: 10;
+      pointer-events: none;
     }
 
     /* Frame penuh yang mengambil langsung link deploy Google Apps Script */
@@ -270,6 +284,9 @@
   </style>
 </head>
 <body>
+  <!-- Lapisan pewarna area status bar atas (dinamis mengikuti tab / hitam pekat dark mode) -->
+  <div id="status-bar-fill" aria-hidden="true"></div>
+
   <!-- Wadah layar penuh dengan safe-area status bar atas & penuh hingga tepi bawah -->
   <div class="app-viewport">
     <iframe
@@ -492,6 +509,8 @@
       if (document.visibilityState === 'visible') syncAppHeight();
     });
 
+    const statusBarFillEl = document.getElementById('status-bar-fill');
+
     const TAB_STATUS_COLORS = {
       Input: '#059669',
       Output: '#1a73e8',
@@ -499,6 +518,19 @@
       Customer: '#0d9488',
       Sales: '#ea580c'
     };
+
+    // Di iOS Safari/PWA, mengganti atribut content saja kadang diabaikan WebKit;
+    // mengganti elemen <meta name="theme-color"> memaksa status bar langsung berubah warna.
+    function updateThemeColorMeta(color) {
+      const head = document.head;
+      if (!head) return;
+      head.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.remove());
+      const meta = document.createElement('meta');
+      meta.id = 'meta-theme-color';
+      meta.name = 'theme-color';
+      meta.content = color;
+      head.appendChild(meta);
+    }
 
     function applyShellTheme(themePayload, persist) {
       const isDark = Boolean(themePayload && themePayload.dark);
@@ -510,15 +542,17 @@
       const statusColor = isDark
         ? '#000000'
         : (customColor || TAB_STATUS_COLORS[tabName] || '#059669');
+      const frameColor = isDark ? '#000000' : '#f3f6fb';
 
       document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
       document.documentElement.style.setProperty('--status-bg', statusColor);
-      document.documentElement.style.setProperty('--frame-bg', isDark ? '#000000' : '#f3f6fb');
+      document.documentElement.style.setProperty('--frame-bg', frameColor);
+      document.documentElement.style.backgroundColor = statusColor;
+      document.body.style.backgroundColor = statusColor;
+      if (appViewportEl) appViewportEl.style.backgroundColor = statusColor;
+      if (statusBarFillEl) statusBarFillEl.style.backgroundColor = statusColor;
 
-      const metaTheme = document.getElementById('meta-theme-color') || document.querySelector('meta[name="theme-color"]');
-      if (metaTheme) {
-        metaTheme.setAttribute('content', statusColor);
-      }
+      updateThemeColorMeta(statusColor);
 
       if (persist) {
         try {
@@ -546,8 +580,21 @@
 
     // Terima pembaruan tema (AMOLED Dark / Light Mode & warna tab aktif) dari Google Apps Script
     window.addEventListener('message', (event) => {
-      if (!event.data || event.data.type !== 'wic-theme') return;
-      applyShellTheme(event.data, true);
+      let data = event.data;
+      if (typeof data === 'string') {
+        try { data = JSON.parse(data); } catch (e) { return; }
+      }
+      if (!data || data.type !== 'wic-theme') return;
+      applyShellTheme(data, true);
+    });
+
+    // Minta sinkronisasi tema setelah iframe selesai dimuat
+    iframeEl.addEventListener('load', () => {
+      try {
+        if (iframeEl.contentWindow) {
+          iframeEl.contentWindow.postMessage({ type: 'wic-request-theme' }, '*');
+        }
+      } catch (e) {}
     });
 
     // Mulai muat aplikasi
