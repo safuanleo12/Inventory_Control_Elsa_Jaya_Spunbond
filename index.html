@@ -3,602 +3,283 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-  <meta id="meta-theme-color" name="theme-color" content="#059669">
-  <meta name="description" content="Warehouse Inventory Control EJS - Progressive Web App">
-
-  <!-- PWA & iOS Support -->
-  <link rel="manifest" href="./manifest.json?v=6">
-  <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
-  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
-  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" id="pwa-theme-color" content="#059669">
+  <meta name="msapplication-navbutton-color" id="pwa-ms-nav-color" content="#059669">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Inventory EJS">
-
   <title>Warehouse Inventory Control - EJS</title>
-
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
   <style>
     :root {
-      --navy: #0F2847;
-      --navy-light: #16365e;
-      --accent: #059669;
-      --accent-hover: #047857;
-      --blue: #1a73e8;
-      --text-light: #f8fafc;
-      --muted-light: #94a3b8;
-      --status-bg: #059669;
-      --frame-bg: #f3f6fb;
+      --pwa-status-bg: #059669;
     }
-
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --status-bg: #000000;
-        --frame-bg: #000000;
-      }
-    }
-
-    html[data-theme="light"] {
-      --frame-bg: #f3f6fb;
-    }
-
-    html[data-theme="dark"] {
-      --status-bg: #000000;
-      --frame-bg: #000000;
-    }
-
     * {
       box-sizing: border-box;
+    }
+    html, body {
       margin: 0;
       padding: 0;
-      font-family: 'Segoe UI', Roboto, Arial, sans-serif;
-    }
-
-    html, body {
       width: 100%;
-      height: var(--app-height, 100lvh);
-      min-height: 100vh;
-      min-height: 100lvh;
+      height: 100%;
       overflow: hidden;
-      background: var(--status-bg);
-      transition: background-color 0.2s ease;
-      overscroll-behavior: none;
+      background: var(--pwa-status-bg);
+      font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+      transition: background-color 0.18s ease;
     }
-
-    /* Wadah layar penuh: lindungi area status bar atas (notch/Dynamic Island)
-       dan paksa tinggi memenuhi layar fisik hingga tepi bawah tanpa celah kosong */
-    .app-viewport {
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      width: 100%;
-      height: var(--app-height, 100lvh);
+    /* Wrapper flex: area safe-area-inset-top diwarnai oleh wrapper, iframe dimulai TEPAT di bawah status bar sehingga header tidak pernah terpotong */
+    .pwa-shell {
       display: flex;
       flex-direction: column;
-      padding-top: constant(safe-area-inset-top);
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
       padding-top: env(safe-area-inset-top, 0px);
       padding-left: env(safe-area-inset-left, 0px);
       padding-right: env(safe-area-inset-right, 0px);
-      padding-bottom: 0;
-      background: var(--status-bg);
-      transition: background-color 0.2s ease;
-      z-index: 1;
+      background: var(--pwa-status-bg);
+      transition: background-color 0.18s ease;
     }
-
-    /* Lapisan khusus area status bar (notch / Dynamic Island) agar repaint instan di iOS */
-    #status-bar-fill {
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      height: constant(safe-area-inset-top);
-      height: env(safe-area-inset-top, 0px);
-      background-color: var(--status-bg);
-      transition: background-color 0.2s ease;
-      z-index: 10;
-      pointer-events: none;
-    }
-
-    /* Frame penuh yang mengambil langsung link deploy Google Apps Script */
-    #app-frame {
-      flex: 1 1 0%;
+    #gas-app-frame {
+      flex: 1 1 auto;
       width: 100%;
       height: 100%;
       min-height: 0;
-      border: 0;
+      border: none;
       display: block;
-      background: var(--frame-bg);
+      background: #ffffff;
+    }
+    html.dark-mode #gas-app-frame {
+      background: #000000;
     }
 
-    /* Overlay Loading / Splash Screen */
-    .overlay {
+    /* Layar splash ringan saat memuat deployment Google Apps Script */
+    #pwa-splash {
       position: fixed;
       inset: 0;
-      z-index: 20;
-      background: var(--navy);
-      color: var(--text-light);
+      z-index: 50;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 24px;
-      text-align: center;
+      gap: 14px;
+      background: #0c2444;
+      color: #ffffff;
       transition: opacity 0.28s ease, visibility 0.28s ease;
     }
-
-    .overlay.hidden {
+    html.dark-mode #pwa-splash {
+      background: #000000;
+    }
+    #pwa-splash.hidden {
       opacity: 0;
       visibility: hidden;
       pointer-events: none;
     }
-
-    .splash-logo {
-      width: 136px;
-      height: 136px;
-      border-radius: 26px;
-      object-fit: cover;
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
-      margin-bottom: 18px;
+    #pwa-splash img {
+      width: 92px;
+      height: 92px;
+      border-radius: 22px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
     }
-
     .splash-title {
-      font-size: 20px;
-      font-weight: 700;
-      letter-spacing: 0.3px;
-      margin-bottom: 6px;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
     }
-
     .splash-sub {
-      font-size: 13px;
-      color: var(--muted-light);
-      margin-bottom: 22px;
-      max-width: 360px;
-      line-height: 1.5;
+      font-size: 12px;
+      opacity: 0.78;
     }
-
-    .spinner {
-      width: 34px;
-      height: 34px;
-      border: 3px solid rgba(255, 255, 255, 0.18);
-      border-top-color: #10b981;
+    .splash-spinner {
+      width: 24px;
+      height: 24px;
+      border: 2.5px solid rgba(255, 255, 255, 0.25);
+      border-top-color: #ffffff;
       border-radius: 50%;
-      animation: spin 0.8s linear infinite;
+      animation: pwaSpin 0.8s linear infinite;
     }
-
-    @keyframes spin {
+    @keyframes pwaSpin {
       to { transform: rotate(360deg); }
     }
 
-    .btn-action {
-      margin-top: 14px;
-      padding: 11px 20px;
-      border: none;
-      border-radius: 10px;
-      background: var(--accent);
-      color: #ffffff;
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      box-shadow: 0 6px 18px rgba(5, 150, 105, 0.32);
-    }
-
-    .btn-action:hover {
-      background: var(--accent-hover);
-    }
-
-    .btn-ghost {
-      margin-top: 10px;
-      padding: 9px 16px;
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      border-radius: 10px;
-      background: rgba(255, 255, 255, 0.08);
-      color: #e2e8f0;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .btn-ghost:hover {
-      background: rgba(255, 255, 255, 0.15);
-    }
-
-    /* Kotak panduan jika URL Deploy belum diisi */
-    .setup-box {
-      background: var(--navy-light);
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      border-radius: 14px;
-      padding: 18px 20px;
-      max-width: 520px;
-      width: 100%;
-      text-align: left;
-      font-size: 13px;
-      line-height: 1.6;
-      color: #e2e8f0;
-      margin-top: 8px;
-    }
-
-    .setup-box code {
-      display: block;
-      margin: 8px 0;
-      padding: 8px 10px;
-      border-radius: 8px;
-      background: rgba(0, 0, 0, 0.35);
-      color: #6ee7b7;
-      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-      font-size: 12px;
-      word-break: break-all;
-    }
-
-    /* Banner Install PWA (otomatis muncul jika browser mendukung install) */
-    #install-banner {
+    /* Banner offline jika koneksi internet terputus */
+    #pwa-offline-banner {
       position: fixed;
-      left: 50%;
-      bottom: calc(18px + env(safe-area-inset-bottom, 0px));
-      transform: translateX(-50%);
-      z-index: 30;
-      background: var(--navy);
-      color: #ffffff;
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      border-radius: 999px;
-      padding: 8px 10px 8px 16px;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
+      left: 12px;
+      right: 12px;
+      bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+      z-index: 100;
       display: none;
       align-items: center;
+      justify-content: space-between;
       gap: 10px;
-      max-width: calc(100vw - 24px);
-      font-size: 13px;
-    }
-
-    #install-banner.show {
-      display: inline-flex;
-    }
-
-    .btn-install-now {
-      border: none;
-      border-radius: 999px;
-      background: var(--accent);
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: #1e293b;
       color: #ffffff;
-      padding: 7px 14px;
-      font-size: 12.5px;
-      font-weight: 700;
-      cursor: pointer;
-      white-space: nowrap;
+      font-size: 13px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
     }
-
-    .btn-install-close {
+    #pwa-offline-banner.show {
+      display: flex;
+    }
+    #pwa-offline-banner button {
       border: none;
-      background: transparent;
-      color: #94a3b8;
-      font-size: 16px;
+      border-radius: 8px;
+      padding: 6px 12px;
+      background: #0ea5e9;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 12px;
       cursor: pointer;
-      padding: 2px 6px;
-      line-height: 1;
     }
   </style>
+  <script>
+    // Sinkronkan warna status bar terakhir sebelum render pertama agar tidak berkedip saat dibuka ulang
+    (function () {
+      try {
+        var isDark = localStorage.getItem('ejs_pwa_dark') === '1';
+        var color = isDark ? '#000000' : (localStorage.getItem('ejs_pwa_status_color') || '#059669');
+        document.documentElement.classList.toggle('dark-mode', isDark);
+        document.documentElement.style.setProperty('--pwa-status-bg', color);
+        document.documentElement.style.backgroundColor = color;
+        var meta = document.getElementById('pwa-theme-color');
+        if (meta) meta.setAttribute('content', color);
+        var ms = document.getElementById('pwa-ms-nav-color');
+        if (ms) ms.setAttribute('content', color);
+        var apple = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+        if (apple) apple.setAttribute('content', isDark ? 'black' : 'black-translucent');
+      } catch (e) {}
+    })();
+  </script>
 </head>
 <body>
-  <!-- Lapisan pewarna area status bar atas (dinamis mengikuti tab / hitam pekat dark mode) -->
-  <div id="status-bar-fill" aria-hidden="true"></div>
-
-  <!-- Wadah layar penuh dengan safe-area status bar atas & penuh hingga tepi bawah -->
-  <div class="app-viewport">
-    <iframe
-      id="app-frame"
-      title="Warehouse Inventory Control EJS"
-      allow="clipboard-read; clipboard-write; fullscreen"
-      allowfullscreen
-      referrerpolicy="no-referrer-when-downgrade">
-    </iframe>
-  </div>
-
-  <!-- Splash Screen saat memuat aplikasi -->
-  <div id="splash-overlay" class="overlay" aria-live="polite">
-    <img src="./icons/icon-192.png" alt="Logo Inventory Control EJS" class="splash-logo">
+  <div id="pwa-splash" aria-live="polite">
+    <img src="./icons/icon-192.png" alt="Inventory Control EJS">
     <div class="splash-title">Warehouse Inventory Control</div>
-    <div id="splash-status" class="splash-sub">Menghubungkan ke Google Apps Script...</div>
-    <div id="splash-spinner" class="spinner"></div>
-    <div id="splash-fallback" style="display:none; margin-top:10px;">
-      <button type="button" class="btn-action" onclick="reloadApp()">↻ Muat Ulang</button>
-      <br>
-      <a id="open-direct-link" class="btn-ghost" href="#" target="_blank" rel="noopener">Buka Langsung di Browser ↗</a>
-    </div>
+    <div class="splash-sub">Menghubungkan ke Google Sheets...</div>
+    <div class="splash-spinner"></div>
   </div>
 
-  <!-- Overlay Offline -->
-  <div id="offline-overlay" class="overlay hidden" role="alert">
-    <img src="./icons/icon-192.png" alt="Logo Inventory Control EJS" class="splash-logo">
-    <div class="splash-title">Tidak Ada Koneksi Internet</div>
-    <div class="splash-sub">
-      Aplikasi membutuhkan koneksi internet untuk sinkronisasi data real-time dengan Google Sheets.
-    </div>
-    <button type="button" class="btn-action" onclick="reloadApp()">↻ Coba Lagi</button>
+  <div class="pwa-shell" id="pwa-shell">
+    <iframe
+      id="gas-app-frame"
+      title="Warehouse Inventory Control"
+      allow="clipboard-read; clipboard-write"
+      allowfullscreen
+    ></iframe>
   </div>
 
-  <!-- Overlay Setup (hanya tampil jika link deploy belum diganti) -->
-  <div id="setup-overlay" class="overlay hidden">
-    <img src="./icons/icon-192.png" alt="Logo Inventory Control EJS" class="splash-logo">
-    <div class="splash-title">Link Deploy Belum Diatur</div>
-    <div class="setup-box">
-      1. Buka file <b>index.html</b> di repository GitHub Anda.<br>
-      2. Ganti variabel <b>GAS_DEPLOY_URL</b> dengan URL Web App Google Apps Script Anda:
-      <code>const GAS_DEPLOY_URL = "https://script.google.com/macros/s/.../exec";</code>
-      3. Pastikan di <b>Code.gs</b> fungsi <b>doGet()</b> sudah menambahkan:
-      <code>.setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL)</code>
-    </div>
-  </div>
-
-  <!-- Banner Install PWA -->
-  <div id="install-banner" role="dialog" aria-label="Install Aplikasi">
-    <span>Install <b>Inventory EJS</b> ke layar utama?</span>
-    <button type="button" id="btn-install-pwa" class="btn-install-now">Install</button>
-    <button type="button" id="btn-dismiss-install" class="btn-install-close" aria-label="Tutup">✕</button>
+  <div id="pwa-offline-banner" role="alert">
+    <span>Koneksi internet terputus. Periksa jaringan Anda.</span>
+    <button type="button" onclick="reloadLiveApp()">Muat Ulang</button>
   </div>
 
   <script>
-    // =========================================================================
-    // KONFIGURASI UTAMA:
-    // Ganti link di bawah ini dengan URL Deploy Web App Google Apps Script Anda
-    // (yang berakhiran /exec). Setiap kali Anda update deployment di Google
-    // Apps Script (Manage deployments -> Edit -> New version -> Deploy),
-    // aplikasi PWA ini akan OTOMATIS menampilkan versi terbaru!
-    // =========================================================================
-    const GAS_DEPLOY_URL = "https://script.google.com/macros/s/AKfycbzdUxAmoV7d0dLAb0pvvJAZLiFMIvhPjvCEMpa3ozjso-R4R7bX2l40fLdkZUSe09yZpw/exec";
+    // URL Deployment Web App Google Apps Script Anda (otomatis selalu mengambil versi terbaru saat script di-deploy ulang)
+    const GAS_DEPLOYMENT_URL = 'https://script.google.com/macros/s/AKfycbzdUxAmoV7d0dLAb0pvvJAZLiFMIvhPjvCEMpa3ozjso-R4R7bX2l40fLdkZUSe09yZpw/exec';
 
-    const iframeEl = document.getElementById('app-frame');
-    const splashEl = document.getElementById('splash-overlay');
-    const splashStatusEl = document.getElementById('splash-status');
-    const splashSpinnerEl = document.getElementById('splash-spinner');
-    const splashFallbackEl = document.getElementById('splash-fallback');
-    const openDirectEl = document.getElementById('open-direct-link');
-    const offlineEl = document.getElementById('offline-overlay');
-    const setupEl = document.getElementById('setup-overlay');
+    const frame = document.getElementById('gas-app-frame');
+    const splash = document.getElementById('pwa-splash');
+    const offlineBanner = document.getElementById('pwa-offline-banner');
 
-    let loadTimeoutId = null;
+    function applyPwaStatusBarColor(color, isDark) {
+      const darkFlag = Boolean(isDark);
+      const finalColor = darkFlag ? '#000000' : (color || '#059669');
 
-    function isUrlConfigured() {
-      return Boolean(
-        GAS_DEPLOY_URL &&
-        GAS_DEPLOY_URL.startsWith('https://script.google.com/macros/s/') &&
-        !GAS_DEPLOY_URL.includes('GANTI_DENGAN_ID_DEPLOY_ANDA')
-      );
+      document.documentElement.classList.toggle('dark-mode', darkFlag);
+      document.documentElement.style.setProperty('--pwa-status-bg', finalColor);
+      document.documentElement.style.backgroundColor = finalColor;
+      if (document.body) document.body.style.backgroundColor = finalColor;
+
+      // Ganti node <meta name="theme-color"> agar Chrome Android / Safari iOS / iPadOS langsung memperbarui warna status bar
+      document.querySelectorAll('meta[name="theme-color"]').forEach(el => el.remove());
+      const meta = document.createElement('meta');
+      meta.id = 'pwa-theme-color';
+      meta.name = 'theme-color';
+      meta.content = finalColor;
+      document.head.appendChild(meta);
+
+      const msMeta = document.getElementById('pwa-ms-nav-color');
+      if (msMeta) msMeta.setAttribute('content', finalColor);
+
+      const appleMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+      if (appleMeta) appleMeta.setAttribute('content', darkFlag ? 'black' : 'black-translucent');
+
+      try {
+        localStorage.setItem('ejs_pwa_dark', darkFlag ? '1' : '0');
+        localStorage.setItem('ejs_pwa_status_color', finalColor);
+      } catch (e) {}
     }
 
-    function buildTargetUrl() {
-      // Meneruskan parameter query dari URL GitHub (kecuali parameter internal 'app')
-      const params = new URLSearchParams(window.location.search);
-      params.delete('app');
-      const qs = params.toString();
-      if (!qs) return GAS_DEPLOY_URL;
-      const sep = GAS_DEPLOY_URL.includes('?') ? '&' : '?';
-      return GAS_DEPLOY_URL + sep + qs;
+    // Dengarkan pesan sinkronisasi tema & warna tab dari Web App Google Apps Script
+    window.addEventListener('message', function (event) {
+      const data = event && event.data;
+      if (!data || data.type !== 'WAREHOUSE_THEME_SYNC') return;
+      applyPwaStatusBarColor(data.color, data.darkMode);
+      hideSplash();
+    });
+
+    let splashHidden = false;
+    function hideSplash() {
+      if (splashHidden) return;
+      splashHidden = true;
+      if (splash) splash.classList.add('hidden');
     }
 
-    function loadApp() {
-      if (!isUrlConfigured()) {
-        splashEl.classList.add('hidden');
-        setupEl.classList.remove('hidden');
-        return;
-      }
-
-      if (!navigator.onLine) {
-        splashEl.classList.add('hidden');
-        offlineEl.classList.remove('hidden');
-        return;
-      }
-
-      offlineEl.classList.add('hidden');
-      setupEl.classList.add('hidden');
-      splashEl.classList.remove('hidden');
-      splashSpinnerEl.style.display = 'block';
-      splashFallbackEl.style.display = 'none';
-      splashStatusEl.textContent = 'Menghubungkan ke Google Apps Script...';
-
-      const targetUrl = buildTargetUrl();
-      openDirectEl.href = targetUrl;
-      iframeEl.src = targetUrl;
-
-      // Jika lebih dari 12 detik belum selesai load, tampilkan tombol bantuan
-      clearTimeout(loadTimeoutId);
-      loadTimeoutId = setTimeout(() => {
-        if (!splashEl.classList.contains('hidden')) {
-          splashStatusEl.textContent = 'Memuat lebih lama dari biasanya. Pastikan koneksi stabil atau coba muat ulang.';
-          splashFallbackEl.style.display = 'block';
+    function requestThemeSyncFromApp() {
+      try {
+        if (frame && frame.contentWindow) {
+          frame.contentWindow.postMessage({ type: 'WAREHOUSE_THEME_REQUEST' }, '*');
         }
-      }, 12000);
+      } catch (e) {}
     }
 
-    function reloadApp() {
-      loadApp();
+    function loadLiveApp() {
+      if (!frame) return;
+      // Muat langsung URL deployment Apps Script agar selalu mengikuti versi deployment aktif terbaru
+      frame.src = GAS_DEPLOYMENT_URL;
     }
 
-    iframeEl.addEventListener('load', () => {
-      if (!iframeEl.src || iframeEl.src === 'about:blank') return;
-      clearTimeout(loadTimeoutId);
-      setTimeout(() => {
-        splashEl.classList.add('hidden');
-      }, 250);
+    function reloadLiveApp() {
+      splashHidden = false;
+      if (splash) splash.classList.remove('hidden');
+      loadLiveApp();
+    }
+
+    frame.addEventListener('load', function () {
+      hideSplash();
+      requestThemeSyncFromApp();
+      setTimeout(requestThemeSyncFromApp, 600);
     });
 
-    window.addEventListener('offline', () => {
-      offlineEl.classList.remove('hidden');
-    });
+    // Fallback sembunyikan splash maksimal 6 detik jika sinyal lambat
+    setTimeout(hideSplash, 6000);
 
-    window.addEventListener('online', () => {
-      offlineEl.classList.add('hidden');
-      if (!iframeEl.src) {
-        loadApp();
-      }
+    function updateOnlineState() {
+      if (!offlineBanner) return;
+      offlineBanner.classList.toggle('show', !navigator.onLine);
+    }
+    window.addEventListener('online', function () {
+      updateOnlineState();
+      if (!frame.src) loadLiveApp();
     });
+    window.addEventListener('offline', updateOnlineState);
+    updateOnlineState();
 
-    // Registrasi Service Worker PWA
+    // Muat aplikasi utama
+    loadLiveApp();
+
+    // Registrasi Service Worker PWA (tidak meng-cache URL Apps Script sehingga update script otomatis masuk)
     if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker
-          .register('./sw.js', { scope: './' })
-          .then((reg) => reg.update())
-          .catch((err) => console.warn('Service Worker gagal didaftarkan:', err));
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').then(function (reg) {
+          if (reg && typeof reg.update === 'function') reg.update();
+        }).catch(function () {});
       });
     }
-
-    // Prompt Install PWA (Android Chrome / Desktop Chrome & Edge)
-    let deferredPrompt = null;
-    const installBanner = document.getElementById('install-banner');
-    const btnInstallPwa = document.getElementById('btn-install-pwa');
-    const btnDismissInstall = document.getElementById('btn-dismiss-install');
-
-    window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault();
-      deferredPrompt = e;
-      if (sessionStorage.getItem('wic_install_dismissed') !== '1') {
-        installBanner.classList.add('show');
-      }
-    });
-
-    btnInstallPwa.addEventListener('click', async () => {
-      if (!deferredPrompt) return;
-      installBanner.classList.remove('show');
-      deferredPrompt.prompt();
-      await deferredPrompt.userChoice;
-      deferredPrompt = null;
-    });
-
-    btnDismissInstall.addEventListener('click', () => {
-      installBanner.classList.remove('show');
-      sessionStorage.setItem('wic_install_dismissed', '1');
-    });
-
-    window.addEventListener('appinstalled', () => {
-      installBanner.classList.remove('show');
-      deferredPrompt = null;
-    });
-
-    const appViewportEl = document.querySelector('.app-viewport');
-
-    // Sinkronisasi tinggi penuh layar khusus mengatasi bug iOS PWA standalone
-    // di mana height: 100% / 100dvh sering lebih pendek ~34-59px dari tepi bawah layar.
-    function syncAppHeight() {
-      const isIosStandalone = window.navigator.standalone === true;
-      const safeTop = appViewportEl
-        ? (parseFloat(window.getComputedStyle(appViewportEl).paddingTop) || 0)
-        : 0;
-
-      if (isIosStandalone && safeTop > 0) {
-        const isLandscape = window.innerWidth > window.innerHeight;
-        const physicalHeight = isLandscape
-          ? Math.min(window.screen.width, window.screen.height)
-          : Math.max(window.screen.width, window.screen.height);
-        const targetHeight = Math.max(window.innerHeight, physicalHeight);
-        document.documentElement.style.setProperty('--app-height', targetHeight + 'px');
-      } else {
-        document.documentElement.style.setProperty('--app-height', window.innerHeight + 'px');
-      }
-    }
-
-    syncAppHeight();
-    window.addEventListener('resize', syncAppHeight);
-    window.addEventListener('orientationchange', () => setTimeout(syncAppHeight, 150));
-    window.addEventListener('pageshow', syncAppHeight);
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') syncAppHeight();
-    });
-
-    const statusBarFillEl = document.getElementById('status-bar-fill');
-
-    const TAB_STATUS_COLORS = {
-      Input: '#059669',
-      Output: '#1a73e8',
-      Database: '#4f46e5',
-      Customer: '#0d9488',
-      Sales: '#ea580c'
-    };
-
-    // Di iOS Safari/PWA, mengganti atribut content saja kadang diabaikan WebKit;
-    // mengganti elemen <meta name="theme-color"> memaksa status bar langsung berubah warna.
-    function updateThemeColorMeta(color) {
-      const head = document.head;
-      if (!head) return;
-      head.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.remove());
-      const meta = document.createElement('meta');
-      meta.id = 'meta-theme-color';
-      meta.name = 'theme-color';
-      meta.content = color;
-      head.appendChild(meta);
-    }
-
-    function applyShellTheme(themePayload, persist) {
-      const isDark = Boolean(themePayload && themePayload.dark);
-      const tabName = (themePayload && themePayload.tab) ? String(themePayload.tab) : 'Input';
-      const customColor = (themePayload && typeof themePayload.color === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(themePayload.color.trim()))
-        ? themePayload.color.trim()
-        : '';
-
-      const statusColor = isDark
-        ? '#000000'
-        : (customColor || TAB_STATUS_COLORS[tabName] || '#059669');
-      const frameColor = isDark ? '#000000' : '#f3f6fb';
-
-      document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
-      document.documentElement.style.setProperty('--status-bg', statusColor);
-      document.documentElement.style.setProperty('--frame-bg', frameColor);
-      document.documentElement.style.backgroundColor = statusColor;
-      document.body.style.backgroundColor = statusColor;
-      if (appViewportEl) appViewportEl.style.backgroundColor = statusColor;
-      if (statusBarFillEl) statusBarFillEl.style.backgroundColor = statusColor;
-
-      updateThemeColorMeta(statusColor);
-
-      if (persist) {
-        try {
-          localStorage.setItem('wic_shell_theme', JSON.stringify({
-            dark: isDark,
-            tab: tabName,
-            color: statusColor
-          }));
-        } catch (e) {}
-      }
-    }
-
-    // Pulihkan tema status bar terakhir agar tidak berkedip saat PWA baru dibuka
-    (function initShellTheme() {
-      try {
-        const saved = JSON.parse(localStorage.getItem('wic_shell_theme') || 'null');
-        if (saved && typeof saved === 'object') {
-          applyShellTheme(saved, false);
-          return;
-        }
-      } catch (e) {}
-      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-      applyShellTheme({ dark: prefersDark, tab: 'Input' }, false);
-    })();
-
-    // Terima pembaruan tema (AMOLED Dark / Light Mode & warna tab aktif) dari Google Apps Script
-    window.addEventListener('message', (event) => {
-      let data = event.data;
-      if (typeof data === 'string') {
-        try { data = JSON.parse(data); } catch (e) { return; }
-      }
-      if (!data || data.type !== 'wic-theme') return;
-      applyShellTheme(data, true);
-    });
-
-    // Minta sinkronisasi tema setelah iframe selesai dimuat
-    iframeEl.addEventListener('load', () => {
-      try {
-        if (iframeEl.contentWindow) {
-          iframeEl.contentWindow.postMessage({ type: 'wic-request-theme' }, '*');
-        }
-      } catch (e) {}
-    });
-
-    // Mulai muat aplikasi
-    loadApp();
   </script>
 </body>
 </html>

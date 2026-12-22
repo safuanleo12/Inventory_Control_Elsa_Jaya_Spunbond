@@ -1,17 +1,14 @@
 {
-  "id": "warehouse-inventory-control-ejs",
   "name": "Warehouse Inventory Control - EJS",
   "short_name": "Inventory EJS",
-  "description": "Aplikasi Warehouse Inventory Control terhubung langsung dengan Google Apps Script & Google Sheets.",
-  "lang": "id",
-  "start_url": "./?app=warehouse-inventory-control-ejs",
+  "description": "Aplikasi kontrol stok gudang, output sales, salary, tips, dan slip gaji tersinkronisasi Google Sheets.",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "display_override": ["standalone", "minimal-ui"],
   "orientation": "any",
-  "background_color": "#0F2847",
-  "theme_color": "#0F2847",
-  "categories": ["business", "productivity"],
+  "background_color": "#000000",
+  "theme_color": "#059669",
+  "lang": "id",
   "icons": [
     {
       "src": "./icons/icon-192.png",
